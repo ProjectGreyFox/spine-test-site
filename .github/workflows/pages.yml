@@ -23,7 +23,7 @@ jobs:
           cp index.html _site/
           sed -i "s/__SPINE_VERSION__/${GITHUB_SHA}/" _site/index.html
           echo "${GITHUB_SHA}" > _site/version.txt
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
       - id: d
