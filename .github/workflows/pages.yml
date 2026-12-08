@@ -2,10 +2,12 @@ name: pages
 on:
   push:
     branches: [main]
+  workflow_dispatch: {}  # site.deploy's retry: a fresh run of the branch head (the plan's commit), never a re-run inside a failed run
 permissions:
   contents: read
   pages: write
   id-token: write
+  actions: read
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -16,6 +18,15 @@ jobs:
       name: github-pages
       url: ${{ steps.d.outputs.page_url }}
     steps:
+      - name: TEST drill only - fail this commit's first N runs while the repository variable TEST_FAIL_DEPLOY_RUNS is N
+        if: ${{ vars.TEST_FAIL_DEPLOY_RUNS != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          N: ${{ vars.TEST_FAIL_DEPLOY_RUNS }}
+        run: |
+          runs=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${GITHUB_SHA}&per_page=100" --jq '.total_count')
+          echo "runs for this commit so far (this one included): ${runs}; planted failures: ${N}"
+          if [ "${runs}" -le "${N}" ]; then echo "TEST: planted deploy failure"; exit 1; fi
       - uses: actions/checkout@v4
       - name: version marker (the commit id, readable signed out)
         run: |
