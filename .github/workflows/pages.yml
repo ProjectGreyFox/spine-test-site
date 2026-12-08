@@ -7,7 +7,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
-  actions: read
+  actions: write  # TEST drill only: the planted step cancels its own run (grey, not a red failed run)
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -18,7 +18,7 @@ jobs:
       name: github-pages
       url: ${{ steps.d.outputs.page_url }}
     steps:
-      - name: TEST drill only - fail this commit's first N runs while the repository variable TEST_FAIL_DEPLOY_RUNS is N
+      - name: TEST drill only - cancel this commit's first N runs while the repository variable TEST_FAIL_DEPLOY_RUNS is N (cancelled, not failed: no failure mail)
         if: ${{ vars.TEST_FAIL_DEPLOY_RUNS != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
@@ -26,7 +26,12 @@ jobs:
         run: |
           runs=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${GITHUB_SHA}&per_page=100" --jq '.total_count')
           echo "runs for this commit so far (this one included): ${runs}; planted failures: ${N}"
-          if [ "${runs}" -le "${N}" ]; then echo "TEST: planted deploy failure"; exit 1; fi
+          if [ "${runs}" -le "${N}" ]; then
+            echo "TEST: planted deploy failure: this run cancels itself"
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/cancel"
+            sleep 300  # the cancel ends the job here; nothing below runs
+            exit 1
+          fi
       - uses: actions/checkout@v4
       - name: version marker (the commit id, readable signed out)
         run: |
