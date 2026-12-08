@@ -18,7 +18,7 @@ jobs:
       name: github-pages
       url: ${{ steps.d.outputs.page_url }}
     steps:
-      - name: TEST drill only - cancel this commit's first N runs while the repository variable TEST_FAIL_DEPLOY_RUNS is N (cancelled, not failed: no failure mail)
+      - name: TEST drill only - cancel this commit's first N runs while the repository variable TEST_FAIL_DEPLOY_RUNS is N (cancelled, not failed, so no failure mail)
         if: ${{ vars.TEST_FAIL_DEPLOY_RUNS != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
